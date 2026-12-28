@@ -1,0 +1,77 @@
+name: Build & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build Release
+        run: dotnet build ViperDesktop.csproj -c Release
+
+      - name: Publish Release Packages
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "dev" }
+          $ver = if ($tag -match '^v(\d+\.\d+\.\d+)') { $Matches[1] } else { "1.0.0" }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+
+          # Self-contained single-file executable (no .NET runtime required)
+          dotnet publish ViperDesktop.csproj -c Release -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:DebugType=None `
+            -p:DebugSymbols=false `
+            -p:Version=$ver `
+            -o out-standalone
+          Compress-Archive -Path "out-standalone\ViperDesktop.exe", "README.md", "LICENSE" `
+            -DestinationPath "dist\ViperDesktop-$tag-win-x64-standalone.zip" -Force
+
+          # Lightweight portable executable (requires .NET 10 Desktop Runtime)
+          dotnet publish ViperDesktop.csproj -c Release -r win-x64 `
+            --self-contained false `
+            -p:PublishSingleFile=true `
+            -p:DebugType=None `
+            -p:DebugSymbols=false `
+            -p:Version=$ver `
+            -o out-portable
+          Compress-Archive -Path "out-portable\ViperDesktop.exe", "README.md", "LICENSE" `
+            -DestinationPath "dist\ViperDesktop-$tag-win-x64-portable.zip" -Force
+
+          # Generate SHA-256 checksums
+          Get-ChildItem dist\*.zip | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)"
+          } | Set-Content -Encoding UTF8 dist\SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $assets = Get-ChildItem dist\* | Select-Object -ExpandProperty FullName
+          gh release create $tag @assets `
+            --title "ViperDesktop $tag" `
+            --generate-notes

@@ -1,0 +1,20 @@
+# Build & publish output
+bin/
+obj/
+publish/
+release/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+
+# Logs & temporary files
+*.log
+*.tmp
+Thumbs.db
+.DS_Store

@@ -1,0 +1,68 @@
+<UserControl x:Class="ViperDesktop.UI.Controls.BatteryIndicator"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             SnapsToDevicePixels="True">
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <!-- Apple / AirPodsDesktop horizontal pill battery -->
+        <Grid VerticalAlignment="Center" Margin="0,0,7,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Outer rounded capsule -->
+            <Border x:Name="OuterCapsule"
+                    Grid.Column="0"
+                    Width="36" Height="17"
+                    CornerRadius="5"
+                    BorderThickness="1.5"
+                    BorderBrush="{DynamicResource BatteryBorderBrush}"
+                    Padding="2"
+                    Background="Transparent">
+                <Grid x:Name="FillTrack" ClipToBounds="True">
+                    <Border x:Name="FillBar"
+                            HorizontalAlignment="Left"
+                            Width="28"
+                            CornerRadius="2.5"
+                            Background="{DynamicResource BatteryNormalBrush}"/>
+                </Grid>
+            </Border>
+
+            <!-- Battery positive terminal head -->
+            <Border Grid.Column="1"
+                    Width="2.5" Height="6.5"
+                    Margin="1,0,0,0"
+                    VerticalAlignment="Center"
+                    CornerRadius="0,1.5,1.5,0"
+                    Background="{DynamicResource BatteryBorderBrush}"/>
+        </Grid>
+
+        <!-- Charging lightning bolt (AirPodsDesktop exact silhouette) -->
+        <Path x:Name="ChargingBolt"
+              Visibility="Collapsed"
+              Width="9" Height="14"
+              Stretch="Uniform"
+              VerticalAlignment="Center"
+              Margin="-2,0,6,0"
+              Fill="{DynamicResource MainTextBrush}"
+              Data="M 6.2,0 L 0,5.8 L 4.2,5.8 L 3.0,10 L 10,4.0 L 5.6,4.0 Z"/>
+
+        <!-- Percentage text -->
+        <TextBlock x:Name="PercentLabel"
+                   Text="--%"
+                   FontSize="14.5"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource MainTextBrush}"
+                   VerticalAlignment="Center"/>
+
+        <!-- Subtle status suffix (e.g. · Charging) -->
+        <TextBlock x:Name="StatusSuffix"
+                   Text=""
+                   Visibility="Collapsed"
+                   FontSize="12"
+                   FontWeight="Medium"
+                   Foreground="{DynamicResource MainTextSecondaryBrush}"
+                   Margin="5,1,0,0"
+                   VerticalAlignment="Center"/>
+    </StackPanel>
+</UserControl>
